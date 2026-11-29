@@ -83,7 +83,7 @@ class SingleCheckTests(unittest.TestCase):
     def test_one_retrieval_then_publication_then_direct_copy_and_exit(self):
         commands=self.run_program([1,0])
         names=[args[1] for args in commands if args[0]==sys.executable]
-        self.assertEqual(names,['scripts/github_market_update.py','scripts/copy_market_data.py'])
+        self.assertEqual(names,['scripts/github_market_update.py','scripts/telegram_notify.py','scripts/copy_market_data.py'])
         self.assertLess(commands.index((sys.executable,'scripts/github_market_update.py')),
                         commands.index(('git','commit','-m','Publish one completed STKREF price check')))
 
