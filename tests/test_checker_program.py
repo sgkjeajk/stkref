@@ -44,8 +44,8 @@ class RepeatedProgramTests(unittest.TestCase):
     def test_ten_checks_each_delivered_before_the_next_check(self):
         events,waits=self.exercise()
         self.assertEqual(waits,10)
-        self.assertEqual(events,['scripts/github_market_update.py','scripts/copy_market_data.py',
-                                 'ack','scripts/checker_queue.py']*10)
+        self.assertEqual(events,['scripts/github_market_update.py','scripts/telegram_notify.py',
+                                 'scripts/copy_market_data.py','ack','scripts/checker_queue.py']*10)
 
     def test_saved_cycle_count_controls_program_not_legacy_dispatch_input(self):
         with patch.dict(os.environ,{'CHECKER_CYCLES':'1'}):
