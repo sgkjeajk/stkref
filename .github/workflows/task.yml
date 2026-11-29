@@ -51,7 +51,7 @@ permissions:
 # One program retrieves/copies prices while the others remain genuinely pending.
 # queue:max preserves the waiting programs instead of replacing a pending run.
 concurrency:
-  group: stkref-price-checker
+  group: stkref-price-checker-v2
   cancel-in-progress: false
   queue: max
 jobs:
