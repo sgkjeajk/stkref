@@ -142,6 +142,9 @@ def check_once():
         print('Source advanced during publication; retrying from latest data.', flush=True)
     # Completion includes direct delivery. A failed copy makes this job fail
     # visibly; the next queued program retries delivery after its own check.
+    # Send only after the price snapshot is committed successfully. A disabled
+    # alert or a non-matching threshold is a successful no-op.
+    command(sys.executable, 'scripts/telegram_notify.py')
     command(sys.executable, 'scripts/copy_market_data.py')
     mark_delivered(completed_stamp)
     print('Price check and both direct file copies completed.', flush=True)
