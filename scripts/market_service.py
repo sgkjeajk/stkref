@@ -14,6 +14,7 @@ DEFAULT_PRICE_CHECKER = {
     'maxActiveCheckers': 3,  # Legacy clients only; queue uses threshold and batch.
     'refillThreshold': 5,
     'topUpJobs': 10,
+    'telegramAlert': {'enabled': False, 'mobileNumber': '', 'ticker': '', 'thresholdPct': 1.0},
 }
 PRICE_CHECKER_INTERVALS = (5, 6, 8, 9, 10, 15, 30)
 PRICE_CHECKER_CYCLE_MIN = 1
@@ -85,6 +86,9 @@ def validate(data):
     raw_checker=data.get('priceChecker',{})
     if raw_checker is None: raw_checker={}
     if not isinstance(raw_checker,dict): raise ValueError('Invalid price checker settings.')
+    raw_alert=raw_checker.get('telegramAlert',{})
+    if raw_alert is None: raw_alert={}
+    if not isinstance(raw_alert,dict): raise ValueError('Invalid Telegram alert settings.')
     checker={
         'enabled': raw_checker.get('enabled',DEFAULT_PRICE_CHECKER['enabled']),
         'intervalMinutes': raw_checker.get('intervalMinutes',DEFAULT_PRICE_CHECKER['intervalMinutes']),
@@ -92,7 +96,13 @@ def validate(data):
         'categories': {**DEFAULT_PRICE_CHECKER['categories'], **raw_checker.get('categories',{})},
         'maxActiveCheckers': raw_checker.get('maxActiveCheckers',DEFAULT_PRICE_CHECKER['maxActiveCheckers']),
         'refillThreshold': raw_checker.get('refillThreshold', DEFAULT_PRICE_CHECKER['refillThreshold']),
-        'topUpJobs': raw_checker.get('topUpJobs', DEFAULT_PRICE_CHECKER['topUpJobs'])
+        'topUpJobs': raw_checker.get('topUpJobs', DEFAULT_PRICE_CHECKER['topUpJobs']),
+        'telegramAlert': {
+            'enabled': raw_alert.get('enabled', DEFAULT_PRICE_CHECKER['telegramAlert']['enabled']),
+            'mobileNumber': raw_alert.get('mobileNumber', DEFAULT_PRICE_CHECKER['telegramAlert']['mobileNumber']),
+            'ticker': raw_alert.get('ticker', DEFAULT_PRICE_CHECKER['telegramAlert']['ticker']),
+            'thresholdPct': raw_alert.get('thresholdPct', DEFAULT_PRICE_CHECKER['telegramAlert']['thresholdPct']),
+        },
     }
     if type(checker['enabled'])!=bool: raise ValueError('Price checker enabled setting must be true or false.')
     if type(checker['intervalMinutes'])!=int or checker['intervalMinutes'] not in PRICE_CHECKER_INTERVALS:
@@ -105,6 +115,15 @@ def validate(data):
         raise ValueError('Refill threshold must be a non-negative whole number.')
     if type(checker['topUpJobs']) != int or checker['topUpJobs'] < 1:
         raise ValueError('Top-up price checker programs must be a positive whole number.')
+    alert=checker['telegramAlert']
+    if type(alert['enabled'])!=bool: raise ValueError('Telegram alert flag must be true or false.')
+    if not isinstance(alert['mobileNumber'],str): raise ValueError('Telegram alert mobile number must be text.')
+    alert['mobileNumber']=alert['mobileNumber'].strip()
+    if not isinstance(alert['ticker'],str): raise ValueError('Telegram alert ticker must be text.')
+    alert['ticker']=alert['ticker'].strip().upper()
+    if alert['ticker']: symbol(alert['ticker'])
+    if not isinstance(alert['thresholdPct'],(int,float)) or isinstance(alert['thresholdPct'],bool) or not math.isfinite(alert['thresholdPct']) or alert['thresholdPct']<=0:
+        raise ValueError('Telegram alert threshold percentage must be greater than zero.')
     if not isinstance(checker['categories'],dict): raise ValueError('Invalid price checker category settings.')
     checker['categories']={k: checker['categories'].get(k, True) for k in PRICE_CHECKER_TYPES}
     if any(type(v)!=bool for v in checker['categories'].values()):
