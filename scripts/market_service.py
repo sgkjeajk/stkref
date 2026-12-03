@@ -259,7 +259,7 @@ def previous_session_close(ticker, quote_time, currency):
 
 
 def quote_chart(ticker):
-    """Yahoo per-ticker chart metadata fallback; regular session only."""
+    """Yahoo per-ticker chart fallback, selecting the newest available session quote."""
     errors=[]
     for host in ('query1.finance.yahoo.com','query2.finance.yahoo.com'):
         try:
@@ -547,7 +547,7 @@ def refresh(history=False, eligible_tickers=None, include_dividend=False):
     selected=[x for x in active if (history or categories.get(x['type'],True)) and (eligible_tickers is None or x['ticker'] in eligible_tickers)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         updated={x['ticker']:row for x,row in zip(selected,pool.map(lambda x:retrieve(x,prior.get(x['ticker'],{}),history,include_dividend),selected))}
-    # Preserve closed-market prices and their original retrieval timestamps.
+    # Preserve unselected tickers and their original price retrieval timestamps.
     rows=[updated.get(x['ticker'],{**prior.get(x['ticker'],{}),**x}) for x in active]
     result={'generated_at':now(),'ath_since':'2000-01-01','config_revision':cfg.get('revision',0),'instruments':rows,'source':'Yahoo Finance; per-row timestamps and errors apply'}
     with LOCK:
