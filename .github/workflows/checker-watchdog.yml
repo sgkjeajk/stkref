@@ -3,9 +3,8 @@ on:
   # Bootstrap only: each price checker replenishes its own queue directly.
   # Do not depend on recursively chained workflow_run events for continuity.
   schedule:
-    # Independent recovery when a completion event or scheduled launch is delayed.
-    - cron: '1/5 16-23 * * 0-4'
-    - cron: '1/5 0-15 * * 1-5'
+    # Keep the checker queue replenished every five minutes, every day.
+    - cron: '1/5 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
