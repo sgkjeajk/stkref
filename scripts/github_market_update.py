@@ -1,7 +1,6 @@
 """Actions entry point: price snapshot or one exact-symbol metadata lookup."""
 import os, json, datetime as dt
 from market_service import ROOT,atomic,lookup,now,refresh,symbol,validate,read_config,DEFAULT_PRICE_CHECKER
-from market_hours import quote_window_open
 
 def configured_interval_seconds(config):
     return int(config.get("priceChecker", {}).get("intervalMinutes", 6)) * 60
@@ -90,16 +89,16 @@ if __name__=='__main__':
             raise SystemExit(0)
         if os.environ.get('TRIGGER_EVENT')=='schedule' and not history and not manual:
             at=dt.datetime.now(dt.timezone.utc)
-            eligible={x['ticker'] for x in config['instruments'] if x['enabled'] and categories.get(x['type'],True) and quote_window_open(x['ticker'],at)}
+            eligible={x['ticker'] for x in config['instruments'] if x['enabled'] and categories.get(x['type'],True)}
             if not eligible:
-                write_check_heartbeat(config,'skipped_market_closed',request_id,history)
-                print('Skipped scheduled quote scraping: neither SGX nor US regular/extended market is open.')
+                write_check_heartbeat(config,'skipped_no_eligible_tickers',request_id,history)
+                print('Skipped scheduled quote scraping: no enabled tickers in the selected categories.')
                 raise SystemExit(0)
             try: saved=json.loads((ROOT/'market-data.json').read_text(encoding='utf-8'))
             except (OSError,ValueError): saved={}
             if prices_are_fresh(config,saved,at,eligible):
                 write_check_heartbeat(config,'skipped_recent_prices_fresh',request_id,history)
-                print('Skipped scraping: all open-market prices were successfully retrieved within the configured checker interval.')
+                print('Skipped scraping: all selected prices were successfully retrieved within the configured checker interval.')
                 raise SystemExit(0)
         include_dividend=os.environ.get('REFRESH_DIVIDENDS','false').lower()=='true'
         data=refresh(history=history,eligible_tickers=eligible,include_dividend=include_dividend);data['request_id']=request_id;data['workflow_run']=os.environ.get('GITHUB_RUN_ID');data['ath_refresh_requested']=history;data['last_check_completed_at']=data.get('generated_at') or now();data['last_check_status']='prices_refreshed'
